@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タイピング練習 | 打鍵数テスト</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --accent:#6366f1; --accent2:#8b5cf6;
+    --bg1:#eef2ff; --bg2:#f5f3ff; --bg3:#fdf4ff;
+    --card:#ffffff; --text:#1e2235; --muted:#6b7280; --faint:#9ca3af;
+    --border:#e5e7f0; --soft:#f4f5fb; --soft2:#f1f2f8;
+    --cur:#eef2ff; --ok:#16a34a; --ng:#dc2626;
+    --shadow:0 20px 50px rgba(99,102,241,.12), 0 2px 8px rgba(0,0,0,.05);
+    --input:#fcfcff;
+  }
+  html[data-theme="dark"]{
+    --accent:#818cf8; --accent2:#a78bfa;
+    --bg1:#0a0d1a; --bg2:#101427; --bg3:#151128;
+    --card:#151a2e; --text:#e9ecf7; --muted:#9aa3bd; --faint:#6b7490;
+    --border:#262c45; --soft:#1b2138; --soft2:#222944;
+    --cur:rgba(129,140,248,.16); --ok:#4ade80; --ng:#f87171;
+    --shadow:0 20px 50px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.3);
+    --input:#171d33;
+  }
+  body{
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,-apple-system,sans-serif;
+    background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%);
+    min-height:100vh;color:var(--text);
+    display:flex;flex-direction:column;align-items:center;
+    padding:24px 16px 48px;transition:background .25s,color .25s;
+  }
+  .topbar{width:100%;max-width:820px;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.02em}
+  .brand .mark{
+    width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;
+    box-shadow:0 6px 16px rgba(99,102,241,.35);
+  }
+
+  /* ---- テーマスイッチ ---- */
+  .switch{
+    position:relative;width:70px;height:36px;border-radius:99px;padding:0;cursor:pointer;
+    border:1px solid var(--border);background:var(--soft);
+    transition:background .3s,border-color .3s,box-shadow .3s;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.07);
+  }
+  .switch:hover{border-color:var(--accent)}
+  .switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .switch .sw-hint{
+    position:absolute;top:50%;transform:translateY(-50%);font-size:12px;line-height:1;
+    opacity:.35;pointer-events:none;transition:opacity .25s
+  }
+  .switch .sw-hint.right{right:10px}
+  .switch .sw-hint.left{left:10px;opacity:0}
+  html[data-theme="dark"] .switch .sw-hint.right{opacity:0}
+  html[data-theme="dark"] .switch .sw-hint.left{opacity:.5}
+  .switch .knob{
+    position:absolute;top:3px;left:4px;width:28px;height:28px;border-radius:50%;
+    display:grid;place-items:center;font-size:14px;line-height:1;
+    background:var(--card);box-shadow:0 2px 7px rgba(0,0,0,.22),0 1px 2px rgba(0,0,0,.15);
+    transition:transform .3s cubic-bezier(.34,1.4,.64,1),background .3s
+  }
+  html[data-theme="dark"] .switch{background:rgba(129,140,248,.18);border-color:rgba(129,140,248,.35)}
+  html[data-theme="dark"] .switch .knob{
+    transform:translateX(32px);
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 3px 10px rgba(129,140,248,.55)
+  }
+
+  .card{
+    background:var(--card);border-radius:24px;box-shadow:var(--shadow);
+    border:1px solid var(--border);width:100%;max-width:820px;padding:26px;
+    transition:background .25s,border-color .25s;
+  }
+  .settings{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:16px;margin-bottom:20px}
+  @media (max-width:700px){ .settings{grid-template-columns:1fr} }
+  .lbl{font-size:12px;font-weight:800;color:var(--muted);margin-bottom:7px;letter-spacing:.06em}
+  .seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+  .seg button{
+    flex:1;border:none;background:transparent;padding:9px 4px;border-radius:9px;font-size:13px;
+    font-weight:800;color:var(--muted);cursor:pointer;transition:all .15s;font-family:inherit;white-space:nowrap
+  }
+  .seg button.active{background:var(--card);color:var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.1)}
+  .seg button:disabled{opacity:.45;cursor:not-allowed}
+
+  .lenrow{display:flex;align-items:center;gap:8px}
+  select{
+    flex:1;appearance:none;background:var(--soft);border:1.5px solid transparent;color:var(--text);
+    border-radius:11px;padding:9px 10px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;text-align:center
+  }
+  select:focus{outline:none;border-color:var(--accent);background-color:var(--card)}
+  select:disabled{opacity:.5;cursor:not-allowed}
+  .tilde{color:var(--muted);font-weight:800}
+  .len-note{font-size:11.5px;color:var(--muted);margin-top:6px;text-align:center}
+
+  .timer-wrap{margin-bottom:16px}
+  .timer-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+  .timer-row .t-label{font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.06em}
+  .t-num{font-size:25px;font-weight:900;font-variant-numeric:tabular-nums}
+  .t-num small{font-size:12px;color:var(--muted);font-weight:700}
+  .bar{height:9px;background:var(--soft);border-radius:99px;overflow:hidden}
+  .bar-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .1s linear}
+  .bar-fill.danger{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+
+  .typing-area{
+    border:2px solid var(--border);border-radius:18px;background:var(--input);
+    padding:20px 16px 16px;min-height:180px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;cursor:text;position:relative;transition:border-color .15s,background .25s
+  }
+  .typing-area.running{border-color:var(--accent)}
+  .word-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;height:22px}
+  .hint-kanji{font-size:14px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+  .badge{font-size:11px;font-weight:800;color:var(--accent);background:var(--cur);border-radius:99px;padding:3px 10px;white-space:nowrap}
+
+  .target{--kana-size:38px;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:2px 3px;max-width:100%;min-height:calc(var(--kana-size) + 22px)}
+  .unit{display:flex;flex-direction:column;align-items:center;padding:3px 3px 2px;border-radius:9px;position:relative}
+  .unit .romaji{display:flex;align-items:center;gap:3px;height:17px;font-size:11px;font-weight:700;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .unit .romaji .opt{opacity:.45;color:var(--faint);transition:opacity .12s}
+  .unit .romaji .opt .nxt{font-style:normal;color:var(--accent);font-weight:900;opacity:1}
+  .unit .romaji .opt .rest{font-weight:700}
+  .unit .romaji .sep{opacity:.3;color:var(--faint)}
+  .unit.done .romaji .opt{color:var(--ok);opacity:.55}
+  .unit .kana{
+    font-size:var(--kana-size);font-weight:800;line-height:1.15;color:var(--text);
+    opacity:.28;transition:opacity .12s,color .12s
+  }
+  .unit.cur .kana{opacity:.55}
+  .unit.done .kana{color:var(--ok);opacity:1}
+  .unit.cur{background:var(--cur)}
+  .unit.cur::before{
+    content:"";position:absolute;left:0;top:20%;bottom:6%;width:3px;border-radius:3px;
+    background:var(--accent);animation:blink 1s steps(1) infinite
+  }
+  .unit.err .kana{color:var(--ng);opacity:1}
+  .unit.err{animation:shake .18s}
+  @keyframes blink{50%{opacity:0}}
+  @keyframes shake{25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+  .target.en .unit .romaji{visibility:hidden}
+
+  .word-progress{width:100%;max-width:420px;height:4px;background:var(--soft);border-radius:99px;margin-top:14px;overflow:hidden}
+  .word-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .1s linear}
+  .hint{font-size:12px;color:var(--faint);margin-top:12px;text-align:center;line-height:1.7}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+  @media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:var(--soft);border:1px solid var(--border);border-radius:14px;padding:11px 6px;text-align:center}
+  .stat .v{font-size:23px;font-weight:900;font-variant-numeric:tabular-nums}
+  .stat .l{font-size:11px;color:var(--muted);font-weight:800;margin-top:2px;letter-spacing:.02em}
+
+  .controls{display:flex;gap:10px}
+  .btn{flex:1;padding:14px;border-radius:14px;font-size:16px;font-weight:900;cursor:pointer;border:none;transition:all .15s;font-family:inherit}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 8px 20px rgba(99,102,241,.35)}
+  .btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 12px 24px rgba(99,102,241,.42)}
+  .btn-primary:disabled{opacity:.55;cursor:not-allowed;transform:none}
+  .btn-ghost{background:var(--soft);color:var(--muted);flex:0 0 108px}
+  .btn-ghost:hover:not(:disabled){background:var(--soft2);color:var(--text)}
+
+  .result{display:none;text-align:center;padding:14px 0 2px;border-top:1px dashed var(--border);margin-top:20px}
+  .result.show{display:block;animation:pop .25s ease-out}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .result .big-label{font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.06em}
+  .result .big-num{font-size:70px;font-weight:900;line-height:1.08;font-variant-numeric:tabular-nums;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .result .big-unit{font-size:17px;font-weight:900;color:var(--muted)}
+  .new-record{display:none;margin:10px auto 0;background:#fef3c7;color:#92400e;font-weight:900;font-size:13.5px;padding:6px 16px;border-radius:99px;width:fit-content}
+  .new-record.show{display:block}
+  .result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 14px}
+  @media (max-width:560px){.result-grid{grid-template-columns:repeat(2,1fr)}}
+  .best-line{font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.7}
+  .best-line strong{color:var(--text)}
+
+  #typer{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;left:0;bottom:0;border:none}
+  /* 測定中は設定・説明などを隠して、タイマー・お題・入力欄だけを見せる（右上のテーマスイッチは残す） */
+  body.is-running .settings, body.is-running .len-note, body.is-running footer,
+  body.is-running .hint, body.is-running #startBtn, body.is-running .brand { display: none !important; }
+  .timer-wrap{scroll-margin-top:12px}
+  footer{margin-top:18px;font-size:12px;color:var(--faint);text-align:center;max-width:820px;line-height:1.8}
+  footer b{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="mark">⌨️</span>タイピング練習</div>
+  <button class="switch" id="themeBtn" role="switch" aria-checked="false" aria-label="ダークモード切替" title="ダーク / ライト切替">
+    <span class="sw-hint left">☀️</span>
+    <span class="sw-hint right">🌙</span>
+    <span class="knob" id="knobIco">☀️</span>
+  </button>
+</div>
+
+<div class="card">
+  <div class="settings">
+    <div>
+      <div class="lbl">モード</div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="jp" class="active">日本語</button>
+        <button data-mode="en">English</button>
+      </div>
+    </div>
+    <div>
+      <div class="lbl">時間</div>
+      <div class="seg" id="timeSeg">
+        <button data-sec="15">15秒</button>
+        <button data-sec="30">30秒</button>
+        <button data-sec="60" class="active">60秒</button>
+        <button data-sec="90">90秒</button>
+        <button data-sec="120">120秒</button>
+      </div>
+    </div>
+    <div>
+      <div class="lbl">出てくる文字数</div>
+      <div class="lenrow">
+        <select id="minSel" aria-label="最小文字数"></select>
+        <span class="tilde">〜</span>
+        <select id="maxSel" aria-label="最大文字数"></select>
+      </div>
+      <div class="len-note" id="lenNote">5〜10文字のお題が出ます</div>
+    </div>
+  </div>
+
+  <div class="timer-wrap" id="timerWrap">
+    <div class="timer-row">
+      <span class="t-label">残り時間</span>
+      <span class="t-num"><span id="timeNum">60</span><small> 秒</small></span>
+    </div>
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+  </div>
+
+  <div class="typing-area" id="typingArea">
+    <div class="word-head" id="wordHead"></div>
+    <div class="target" id="target"></div>
+    <div class="word-progress"><i id="wordBar"></i></div>
+    <div class="hint" id="hint">「スタート」を押して、キーボードで入力してください</div>
+    <input id="typer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off"
+             spellcheck="false" inputmode="latin" enterkeyhint="done" aria-label="タイピング入力">
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="stTotal">0</div><div class="l">総打鍵数</div></div>
+    <div class="stat"><div class="v" id="stCorrect">0</div><div class="l">正確打鍵数</div></div>
+    <div class="stat"><div class="v" id="stKpm">0</div><div class="l">打鍵/分</div></div>
+    <div class="stat"><div class="v" id="stAcc">100%</div><div class="l">正確率</div></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="startBtn">▶ スタート</button>
+    <button class="btn btn-ghost" id="resetBtn">リセット</button>
+  </div>
+
+  <div class="result" id="result">
+    <div class="big-label" id="resLabel">60秒間の総打鍵数</div>
+    <div><span class="big-num" id="resTotal">0</span> <span class="big-unit">打鍵</span></div>
+    <div class="new-record" id="newRecord">🎉 自己ベスト更新！</div>
+    <div class="result-grid">
+      <div class="stat"><div class="v" id="resCorrect">0</div><div class="l">正確打鍵数</div></div>
+      <div class="stat"><div class="v" id="resKpm">0</div><div class="l">打鍵/分（換算）</div></div>
+      <div class="stat"><div class="v" id="resAcc">0%</div><div class="l">正確率</div></div>
+      <div class="stat"><div class="v" id="resWords">0</div><div class="l">完了したお題</div></div>
+    </div>
+    <div class="best-line" id="bestLine"></div>
+    <button class="btn btn-primary" id="againBtn" style="width:100%">もう一度チャレンジ</button>
+  </div>
+</div>
+
+<footer>
+  お題は<b>実際に使われる日本語の単語・文章</b>（約280語）と英語の単語から、選んだ文字数の範囲で出題されます。<br>
+  ローマ字は<b>どの組み合わせでもOK</b>：こ＝<b>ko / co</b>、か＝<b>ka / ca</b>、く＝<b>ku / cu</b>、
+  し＝<b>shi / si / ci</b>、ち＝<b>chi / ti</b>、つ＝<b>tsu / tu</b>、ふ＝<b>fu / hu</b>、じ＝<b>ji / zi</b>、ぢ＝<b>ji / di</b>、づ＝<b>zu / du</b>、
+  を＝<b>wo / o</b>、じゃ＝<b>ja / jya / zya</b>、しゃ＝<b>sha / sya</b>、ちゃ＝<b>cha / tya / cya</b>、
+  っ＝子音を重ねる（<b>gakkou</b>）か <b>xtu / ltu / ltsu</b>。<br>
+  「ん」は <b>n 1回では確定しません</b>：語尾は必ず <b>nn</b>（<b>みかん → mikann</b>）、
+  母音や y の前も <b>nn</b>（<b>しんよう → shinnyou</b>）、子音の前は <b>n</b> 1回でOK（<b>かんじ → kanzi</b>）。<b>n'</b> も使えます。<br>
+  <b>日本語入力（IME）をONにしたままでも、かな入力でも打てます</b>（全角英数もOK）。確定した文字ごとに入力欄は空になるので、予測変換の候補は残りにくくなっています。促音は子音を重ねる（<b>がっこう → gakkou</b>）、長音は <b>-</b> か <b>ー</b>。
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var JP = [["ありがとう", 5, "有難う"], ["こんにちは", 5, "今日は"], ["いただきます", 6, ""], ["ごちそうさま", 6, "ご馳走さま"], ["おやすみなさい", 7, "お休みなさい"], ["いってきます", 6, "行ってきます"], ["いってらっしゃい", 7, "行ってらっしゃい"], ["はじめまして", 6, "初めまして"], ["どうぞよろしく", 7, "どうぞ宜しく"], ["おはようございます", 9, ""], ["ありがとうございます", 10, ""], ["おめでとうございます", 10, "お目出度うございます"], ["よろしくおねがいします", 11, "宜しくお願いします"], ["おつかれさまでした", 9, "お疲れ様でした"], ["ごちそうさまでした", 9, "ご馳走さまでした"], ["おげんきですか", 7, "お元気ですか"], ["おせわになっております", 11, "お世話になっております"], ["おてすうをおかけします", 11, "お手数をお掛けします"], ["またあしたあいましょう", 10, "また明日会いましょう"], ["おつかれさまです", 8, "お疲れ様です"], ["でんしゃ", 3, "電車"], ["じてんしゃ", 4, "自転車"], ["じどうしゃ", 4, "自動車"], ["ひこうき", 4, "飛行機"], ["しんかんせん", 6, "新幹線"], ["たべもの", 4, "食べ物"], ["のみもの", 4, "飲み物"], ["くだもの", 4, "果物"], ["やさい", 3, "野菜"], ["さかな", 3, "魚"], ["ぎゅうにゅう", 4, "牛乳"], ["りんご", 3, "林檎"], ["みかん", 3, "蜜柑"], ["いちご", 3, "苺"], ["すいか", 3, "西瓜"], ["たまご", 3, "卵"], ["ごはん", 3, "ご飯"], ["おちゃ", 2, "お茶"], ["みず", 2, "水"], ["がっこう", 4, "学校"], ["せんせい", 4, "先生"], ["ともだち", 4, "友達"], ["かぞく", 3, "家族"], ["きょうだい", 4, "兄弟"], ["おかあさん", 5, "お母さん"], ["おとうさん", 5, "お父さん"], ["おにいさん", 5, "お兄さん"], ["おねえさん", 5, "お姉さん"], ["こども", 3, "子供"], ["せいかつ", 4, "生活"], ["しゅくだい", 4, "宿題"], ["じゅぎょう", 3, "授業"], ["きょうしつ", 4, "教室"], ["としょかん", 4, "図書館"], ["こうえん", 4, "公園"], ["でんわ", 3, "電話"], ["てがみ", 3, "手紙"], ["しんぶん", 4, "新聞"], ["ざっし", 3, "雑誌"], ["えいご", 3, "英語"], ["にほんご", 4, "日本語"], ["かんじ", 3, "漢字"], ["ぶんしょう", 4, "文章"], ["ことば", 3, "言葉"], ["おんがく", 4, "音楽"], ["えいが", 3, "映画"], ["しゃしん", 3, "写真"], ["りょこう", 3, "旅行"], ["かいもの", 4, "買い物"], ["さんぽ", 3, "散歩"], ["うんどう", 4, "運動"], ["すいえい", 4, "水泳"], ["やきゅう", 3, "野球"], ["さっかー", 4, "サッカー"], ["てにす", 3, "テニス"], ["すぽーつ", 4, "スポーツ"], ["ぱそこん", 4, "パソコン"], ["すまほ", 3, "スマホ"], ["きーぼーど", 5, "キーボード"], ["めーる", 3, "メール"], ["いんたーねっと", 7, "インターネット"], ["ぷろぐらむ", 5, "プログラム"], ["こんぴゅーたー", 6, "コンピューター"], ["でーた", 3, "データ"], ["きろく", 3, "記録"], ["けいさん", 4, "計算"], ["すうがく", 4, "数学"], ["かがく", 3, "科学"], ["ぶんがく", 4, "文学"], ["れきし", 3, "歴史"], ["びじゅつ", 3, "美術"], ["たいいく", 4, "体育"], ["げいじゅつ", 4, "芸術"], ["せかい", 3, "世界"], ["にほん", 3, "日本"], ["とうきょう", 4, "東京"], ["おおさか", 4, "大阪"], ["きょうと", 3, "京都"], ["よこはま", 4, "横浜"], ["かながわ", 4, "神奈川"], ["ふじさん", 4, "富士山"], ["しんじゅく", 4, "新宿"], ["しぶや", 3, "渋谷"], ["あきはばら", 5, "秋葉原"], ["とうきょうえき", 6, "東京駅"], ["しんおおさかえき", 8, "新大阪駅"], ["ひるやすみ", 5, "昼休み"], ["あさごはん", 5, "朝ごはん"], ["ひるごはん", 5, "昼ごはん"], ["ばんごはん", 5, "晩ごはん"], ["おやつ", 3, "お八つ"], ["おんせん", 4, "温泉"], ["りょかん", 3, "旅館"], ["ほてる", 3, "ホテル"], ["くうこう", 4, "空港"], ["しごと", 3, "仕事"], ["げんき", 3, "元気"], ["へや", 2, "部屋"], ["まど", 2, "窓"], ["かべ", 2, "壁"], ["つくえ", 3, "机"], ["いす", 2, "椅子"], ["ほん", 2, "本"], ["えんぴつ", 4, "鉛筆"], ["かばん", 3, "鞄"], ["くるま", 3, "車"], ["みち", 2, "道"], ["はし", 2, "橋"], ["もり", 2, "森"], ["うみ", 2, "海"], ["やま", 2, "山"], ["かわ", 2, "川"], ["そら", 2, "空"], ["ほし", 2, "星"], ["つき", 2, "月"], ["たいよう", 4, "太陽"], ["あめ", 2, "雨"], ["ゆき", 2, "雪"], ["かぜ", 2, "風"], ["はな", 2, "花"], ["さくら", 3, "桜"], ["ねこ", 2, "猫"], ["いぬ", 2, "犬"], ["とり", 2, "鳥"], ["うま", 2, "馬"], ["こんちゅう", 4, "昆虫"], ["しょくぶつ", 4, "植物"], ["あたたかい", 5, "暖かい"], ["つめたい", 4, "冷たい"], ["おいしい", 4, "美味しい"], ["やさしい", 4, "優しい"], ["たのしい", 4, "楽しい"], ["うれしい", 4, "嬉しい"], ["かなしい", 4, "悲しい"], ["すずしい", 4, "涼しい"], ["ちいさい", 4, "小さい"], ["おおきい", 4, "大きい"], ["しずかな", 4, "静かな"], ["にぎやか", 4, "賑やか"], ["でんしじしょ", 5, "電子辞書"], ["じょうほうこうがく", 8, "情報工学"], ["けいざいがくぶ", 7, "経済学部"], ["こくさいれんごう", 8, "国際連合"], ["かがくぎじゅつちょう", 8, "科学技術庁"], ["とうきょうとしんじゅくく", 10, "東京都新宿区"], ["あきはばらでんきがい", 10, "秋葉原電気街"], ["おおえどせんぷうき", 9, "大江戸線風記"], ["にほんぶんがくし", 8, "日本文学史"], ["でんとうげいのう", 8, "伝統芸能"], ["こうつうあんぜん", 8, "交通安全"], ["しぜんかんきょう", 7, "自然環境"], ["けんこうしんだん", 8, "健康診断"], ["しんりがくてき", 7, "心理学的"], ["ちいきこうりゅう", 7, "地域交流"], ["しょうらいのゆめ", 7, "将来の夢"], ["きょうはいいてんきですね", 11, "今日はいい天気ですね"], ["あしたはあめがふるでしょう", 12, "明日は雨が降るでしょう"], ["でんしゃがおくれています", 11, "電車が遅れています"], ["まいにちたいぴんぐのれんしゅう", 14, "毎日タイピングの練習"], ["ねこがまるくなってねている", 13, "猫が丸くなって寝ている"], ["そとがあかるくなってきた", 12, "外が明るくなってきた"], ["ゆうがたのそらはあかい", 11, "夕方の空は赤い"], ["かぜがきもちいいあさです", 12, "風が気持ちいい朝です"], ["こんしゅうもおつかれさまでした", 14, "今週もお疲れ様でした"], ["らいしゅうのかいぎはなんじから", 14, "来週の会議は何時から"], ["ごはんをたべてからしゅくだいをする", 16, "ご飯を食べてから宿題をする"], ["はやおきはさんぶんのとく", 12, "早起きは三文の得"], ["あめのひはほんをよみましょう", 13, "雨の日は本を読みましょう"], ["じてんしゃでかいがんをはしる", 13, "自転車で海岸を走る"], ["あさひがのぼるまえにさんぽをする", 16, "朝日が昇る前に散歩をする"], ["とうきょうえきからしんおおさかえきまで", 18, "東京駅から新大阪駅まで"], ["ひるまはあたたかくてよるはすずしい", 17, "昼間は暖かくて夜は涼しい"], ["あたたかいおちゃをいれてください", 15, "暖かいお茶を入れてください"], ["このもんだいはとてもかんたんです", 16, "この問題はとても簡単です"], ["さんがつのよるにかんらんしゃをみた", 16, "三月の夜に観覧車を見た"], ["にほんごのぶんしょうをうちこむれんしゅう", 18, "日本語の文章を打ち込む練習"], ["こうえんでこどもたちがはしっている", 17, "公園で子供たちが走っている"], ["せんしゅうからずっとはれのひがつづいている", 20, "先週からずっと晴れの日が続いている"], ["でんわをかけようとしたらきれた", 15, "電話をかけようとしたら切れた"], ["おもいでをえがきながらみちをあるく", 17, "思い出を描きながら道を歩く"], ["きょうはとてもいそがしいいちにちでした", 18, "今日はとても忙しい一日でした"], ["あたまをつかうともっとやるきがわいてくる", 20, "頭を使うともっとやる気が湧いてくる"], ["がっこうのちかくにちいさなほんやがある", 19, "学校の近くに小さな本屋がある"], ["ゆうひがやまのむこうにしずんでいく", 17, "夕日が山の向こうに沈んでいく"], ["かぜのおとをききながらまどをあける", 17, "風の音を聞きながら窓を開ける"], ["このまちにはふるいじんじゃがいくつもある", 19, "この町には古い神社がいくつもある"], ["なつのあさははやくめがさめてしまう", 17, "夏の朝は早く目が覚めてしまう"], ["あめのおとはしずかにやねをうっている", 18, "雨の音は静かに屋根を打っている"], ["ちいさなことからこつこつとつづけよう", 18, "小さなことからこつこつと続けよう"], ["ひとのやさしさにふれたひのおもいで", 17, "人の優しさに触れた日の思い出"], ["なんどもなんどもくりかえしてかたちにする", 20, "何度も何度も繰り返して形にする"], ["たいぴんぐのそくどがあがってきた", 16, "タイピングの速度が上がってきた"], ["あしたのよていをてちょうにまとめる", 16, "明日の予定を手帳にまとめる"], ["まどのそとにはゆきがふりつづいている", 18, "窓の外には雪が降り続いている"], ["こんばんはかぜがつめたくなってきました", 19, "今晩は風が冷たくなってきました"], ["なつやすみはうみべのまちですごしたい", 18, "夏休みは海辺の町で過ごしたい"], ["わたしのおきにいりのほんをなんどもよむ", 19, "私のお気に入りの本を何度も読む"], ["ほしのまたたくそらをながめている", 16, "星の瞬く空を眺めている"], ["しごとがおわったらすこしあるいてかえる", 19, "仕事が終わったら少し歩いて帰る"], ["ちいさないきものをたいせつにそだてる", 18, "小さな生き物を大切に育てる"], ["にわのさくらがもうすぐさきそうだ", 16, "庭の桜がもうすぐ咲きそうだ"], ["まいにちこつこつれんしゅうをかさねる", 17, "毎日こつこつ練習を重ねる"], ["こうつうあんぜんをいつもこころがける", 18, "交通安全をいつも心がける"], ["りょうりをつくってかぞくとたべる", 15, "料理を作って家族と食べる"], ["おんがくをききながらしごとをする", 16, "音楽を聴きながら仕事をする"], ["でんしゃのまどからみえるゆうやけがきれい", 19, "電車の窓から見える夕焼けがきれい"], ["あたらしいかんきょうになれるまでたいへん", 19, "新しい環境に慣れるまで大変"], ["ゆっくりはなしてもいいですか", 14, "ゆっくり話してもいいですか"], ["すこしやすんでからまたがんばろう", 16, "少し休んでからまた頑張ろう"], ["きょうのしごとはこれでおしまいです", 16, "今日の仕事はこれでおしまいです"], ["まいあさおなじじかんにおきている", 16, "毎朝同じ時間に起きている"], ["ぞうきんがけをしてからそうじをする", 17, "雑巾がけをしてから掃除をする"], ["こんどのやすみはどこかへでかけたい", 17, "今度の休みはどこかへ出かけたい"], ["ひさしぶりともだちにあえてうれしい", 17, "久しぶり友達に会えて嬉しい"], ["あめあがりのにじがとてもきれいだった", 18, "雨上がりの虹がとてもきれいだった"], ["あさごはんをたべる", 9, "朝ごはんを食べる"], ["よるはすずしいです", 9, "夜は涼しいです"], ["おちゃをいれましょう", 8, "お茶を入れましょう"], ["そらがとてもあおい", 9, "空がとても青い"], ["うみべをさんぽする", 9, "海辺を散歩する"], ["ひるごはんをたべた", 9, "昼ごはんを食べた"], ["あしたはやすみです", 9, "明日は休みです"], ["まいにちれんしゅうする", 10, "毎日練習する"], ["かぜがつよいひでした", 10, "風が強い日でした"], ["あめのひはほんをよむ", 10, "雨の日は本を読む"], ["こんばんはいいゆめを", 10, "今晩はいい夢を"], ["きょうはとてもあついですね", 12, "今日はとても暑いですね"], ["でんしゃのなかでほんをよむ", 12, "電車の中で本を読む"], ["はるのひざしがあたたかい", 12, "春の日差しが暖かい"], ["いちにちのけいかくをたてる", 13, "一日の計画を立てる"], ["おんがくをきくじかんがすき", 13, "音楽を聴く時間が好き"], ["なつかしいうたをきいている", 13, "懐かしい歌を聴いている"], ["しごとがおわってほっとした", 13, "仕事が終わってほっとした"], ["あさおきたらまずかおをあらう", 14, "朝起きたらまず顔を洗う"], ["ひるやすみにほんをよみました", 14, "昼休みに本を読みました"], ["たいぴんぐれんしゅうをはじめる", 14, "タイピング練習を始める"], ["きょうのよていをてちょうにかく", 13, "今日の予定を手帳に書く"], ["でんしゃをまちながらそらをみる", 14, "電車を待ちながら空を見る"], ["ともだちとひるごはんをたべる", 14, "友達と昼ごはんを食べる"], ["しずかなよるにほんをよみふける", 15, "静かな夜に本を読みふける"], ["かぜをひかないようにきをつける", 15, "風邪をひかないように気をつける"], ["あたらしいことにちょうせんするのはたのしい", 20, "新しいことに挑戦するのは楽しい"], ["まいあさおなじみちをあるいてかいしゃにいく", 20, "毎朝同じ道を歩いて会社に行く"], ["でんしゃのまどからみえるけしきがすきです", 19, "電車の窓から見える景色が好きです"], ["あしたのあさはやくおきてさんぽにいこう", 19, "明日の朝早く起きて散歩に行こう"], ["つかれたひはあたたかいおふろにはいろう", 19, "疲れた日は暖かいお風呂に入ろう"], ["しごとのあとにはおいしいごはんをたべたい", 20, "仕事の後には美味しいご飯を食べたい"], ["あさおきてすぐにまどをあける", 14, "朝起きてすぐに窓を開ける"], ["あさひをあびながらさんぽする", 14, "朝日を浴びながら散歩する"], ["しごとがおわったらすぐかえる", 14, "仕事が終わったらすぐ帰る"], ["ともだちとあうひはたのしみだ", 14, "友達と会う日は楽しみだ"], ["こんしゅうはよくはれたですね", 13, "今週はよく晴れたですね"], ["よるのこうえんをあるく", 11, "夜の公園を歩く"], ["きょうもいちにちおつかれさまでしたね", 17, "今日も一日お疲れ様でしたね"], ["ながいぶんしょうもゆっくりよめばわかる", 18, "長い文章もゆっくり読めば分かる"], ["ともだちとよるおそくまではなす", 15, "友達と夜遅くまで話す"], ["あめのひはるすでおんがくをきく", 15, "雨の日は留守で音楽を聴く"], ["しずかなあさにこーひーをいれる", 15, "静かな朝にコーヒーを入れる"], ["あかるいうちにかえりましょう", 13, "明るいうちに帰りましょう"]];
+  var EN = ["acknowledgement", "administration", "adventure", "animal", "apple", "archaeology", "basket", "basketball", "beautiful", "bibliography", "birthday", "bread", "bright", "calendar", "camera", "chair", "characteristic", "characteristically", "characterization", "chocolate", "collaboration", "comfortable", "commercialisation", "communication", "comprehensively", "computer", "congratulations", "consideration", "constitutional", "counterintelligence", "counterrevolutionary", "dance", "dangerous", "demographic", "determination", "dictionary", "differentiation", "dinner", "disappointment", "discrimination", "disproportionation", "earth", "earthquake", "education", "educational", "electrocardiogram", "electroencephalogram", "electromagnetic", "electromagnetism", "encyclopedia", "engine", "entertainment", "environmentalism", "environmentally", "evolutionary", "extraordinary", "festival", "flame", "forest", "friendship", "functionality", "furniture", "garden", "generation", "grape", "guitar", "handwritten", "happiness", "harmonization", "helicopter", "hospital", "house", "identification", "illustrate", "image", "imagination", "important", "incomprehensibility", "independence", "industrialisation", "industrialization", "institutionalising", "institutionalization", "institutionalizing", "interchangeability", "interdependence", "interdisciplinary", "international", "internationalisation", "internationalization", "internationalizing", "interpretation", "island", "jelly", "journalism", "jungle", "justification", "kettle", "keyboard", "kindergarten", "knight", "knowledge", "laboratory", "ladder", "landscape", "language", "learning", "lemon", "machinery", "magnet", "market", "mathematics", "meteorological", "misrepresentation", "misunderstanding", "money", "mountain", "multiculturalism", "nature", "negotiation", "newspaper", "night", "notebook", "object", "ocean", "opportunity", "orange", "orchestra", "overcapitalization", "painting", "paragraph", "pencil", "photosynthesis", "photosynthetically", "piano", "pocket", "population", "pronunciation", "quantity", "queen", "question", "rabbit", "recommendation", "relationship", "representative", "research", "responsibility", "restaurant", "river", "rocket", "satisfaction", "school", "science", "silver", "sophistication", "station", "stone", "straightforward", "straightforwardly", "straightforwardness", "sunshine", "supportive", "table", "teacher", "technology", "telecommunication", "telecommunications", "ticket", "together", "tomorrow", "transformation", "travel", "umbrella", "uncharacteristically", "uncomfortable", "understanding", "university", "vacation", "valley", "village", "violin", "watermelon", "weather", "window", "winter", "wonder", "wonderful", "workshop", "yellow", "yesterday", "zebra"];
+  var VAR = {"あ": ["a"], "い": ["i"], "う": ["u"], "え": ["e"], "お": ["o"], "か": ["ka", "ca"], "き": ["ki"], "く": ["ku", "cu"], "け": ["ke"], "こ": ["ko", "co"], "が": ["ga"], "ぎ": ["gi"], "ぐ": ["gu"], "げ": ["ge"], "ご": ["go"], "さ": ["sa"], "し": ["shi", "si", "ci"], "す": ["su"], "せ": ["se"], "そ": ["so"], "ざ": ["za"], "じ": ["ji", "zi"], "ず": ["zu"], "ぜ": ["ze"], "ぞ": ["zo"], "た": ["ta"], "ち": ["chi", "ti"], "つ": ["tsu", "tu"], "て": ["te"], "と": ["to"], "だ": ["da"], "ぢ": ["ji", "di"], "づ": ["zu", "du"], "で": ["de"], "ど": ["do"], "な": ["na"], "に": ["ni"], "ぬ": ["nu"], "ね": ["ne"], "の": ["no"], "は": ["ha"], "ひ": ["hi"], "ふ": ["fu", "hu"], "へ": ["he"], "ほ": ["ho"], "ば": ["ba"], "び": ["bi"], "ぶ": ["bu"], "べ": ["be"], "ぼ": ["bo"], "ぱ": ["pa"], "ぴ": ["pi"], "ぷ": ["pu"], "ぺ": ["pe"], "ぽ": ["po"], "ま": ["ma"], "み": ["mi"], "む": ["mu"], "め": ["me"], "も": ["mo"], "や": ["ya"], "ゆ": ["yu"], "よ": ["yo"], "ら": ["ra"], "り": ["ri"], "る": ["ru"], "れ": ["re"], "ろ": ["ro"], "わ": ["wa"], "を": ["wo", "o"], "ん": ["n", "nn", "xn", "n'"], "ー": ["-"], "きゃ": ["kya"], "きゅ": ["kyu"], "きょ": ["kyo"], "ぎゃ": ["gya"], "ぎゅ": ["gyu"], "ぎょ": ["gyo"], "しゃ": ["sha", "sya"], "しゅ": ["shu", "syu"], "しょ": ["sho", "syo"], "じゃ": ["ja", "jya", "zya"], "じゅ": ["ju", "jyu", "zyu"], "じょ": ["jo", "jyo", "zyo"], "ちゃ": ["cha", "tya", "cya"], "ちゅ": ["chu", "tyu", "cyu"], "ちょ": ["cho", "tyo", "cyo"], "にゃ": ["nya"], "にゅ": ["nyu"], "にょ": ["nyo"], "ひゃ": ["hya"], "ひゅ": ["hyu"], "ひょ": ["hyo"], "びゃ": ["bya"], "びゅ": ["byu"], "びょ": ["byo"], "ぴゃ": ["pya"], "ぴゅ": ["pyu"], "ぴょ": ["pyo"], "みゃ": ["mya"], "みゅ": ["myu"], "みょ": ["myo"], "りゃ": ["rya"], "りゅ": ["ryu"], "りょ": ["ryo"], "っ": ["xtu", "ltu", "ltsu"]};
+
+  var $ = function (id) { return document.getElementById(id); };
+  var targetEl = $("target"), wordHead = $("wordHead"), hintEl = $("hint");
+  var typer = $("typer"), typingArea = $("typingArea");
+  var timeNum = $("timeNum"), barFill = $("barFill"), wordBar = $("wordBar");
+  var startBtn = $("startBtn"), resetBtn = $("resetBtn"), resultEl = $("result");
+
+  // ---------------- 状態 ----------------
+  var state = {
+    mode: "jp",
+    duration: 60,
+    min: 5,
+    max: 10,
+    running: false,
+    word: null,
+    states: [],          // [{idx, rem:[打つべき残りローマ字,...]}]
+    kanaBuf: "",         // かな入力（IME）用バッファ
+    swallow: [],         // お題完了直後に「余分な1文字」を無視するための保留キー
+    errIdx: -1,
+    errTimer: null,
+    totalKeys: 0,
+    correctKeys: 0,
+    wordsDone: 0,
+    startTime: 0,
+    elapsed: 0,
+    timerId: null
+  };
+
+  // ---------------- 文字の正規化（全角→半角・カタカナ→ひらがな） ----------------
+  function normalizeChar(c) {
+    var code = c.charCodeAt(0);
+    if (code >= 0xFF01 && code <= 0xFF5E) return String.fromCharCode(code - 0xFEE0); // 全角英数記号
+    if (code === 0x3000) return " ";                                                 // 全角スペース
+    if (code === 0x30FC) return "ー";                                                // 長音符
+    if (code >= 0x30A1 && code <= 0x30F6) return String.fromCharCode(code - 0x60);   // カタカナ→ひらがな
+    return c;
+  }
+  function isKana(c) {
+    var code = c.charCodeAt(0);
+    return (code >= 0x3041 && code <= 0x309F) || c === "ー";
+  }
+
+  // ---------------- お題づくり ----------------
+  function parseKanaUnits(str) {
+    var out = [], i = 0;
+    while (i < str.length) {
+      var two = str.substr(i, 2);
+      if (VAR[two]) { out.push(two); i += 2; continue; }
+      out.push(str.charAt(i)); i += 1;
+    }
+    return out;
+  }
+
+  function nVariants(next) {
+    if (!next) return ["nn", "xn"];                    // 語尾の「ん」は nn（または xn）
+    var vowelish = next.variants.some(function (v) { return "aiueoy".indexOf(v.charAt(0)) >= 0; });
+    return vowelish ? ["nn", "xn", "n'"]               // 母音・y の前も nn
+                    : ["n", "nn", "xn", "n'"];         // 子音の前だけ n 1回でOK
+  }
+
+  function wordFromKana(kana, hint, len) {
+    var units = parseKanaUnits(kana).map(function (k) {
+      return { kana: k, variants: (VAR[k] || [k]).slice() };
+    });
+    // 促音「っ」は次の子音を重ねる
+    for (var i = 0; i < units.length; i++) {
+      if (units[i].kana !== "っ") continue;
+      var nx = units[i + 1], vs = [];
+      if (nx) {
+        nx.variants.forEach(function (v) {
+          var f = (v.indexOf("ch") === 0) ? "t" : v.charAt(0);
+          if (vs.indexOf(f) < 0) vs.push(f);
+        });
+      }
+      vs = vs.concat(["xtu", "ltu", "ltsu"]);
+      units[i].variants = vs;
+    }
+    // 撥音「ん」：n 1回では確定しない。語尾・母音や y の前は "nn" 必須
+    for (var k = 0; k < units.length; k++) {
+      if (units[k].kana !== "ん") continue;
+      units[k].variants = nVariants(units[k + 1]);
+    }
+    units.forEach(function (u) { u.canonical = u.variants[0]; });
+    return { units: units, hint: hint || "", len: len || units.length };
+  }
+
+  function wordFromEn(w) {
+    var units = w.split("").map(function (c) {
+      return { kana: c, variants: [c], canonical: c };
+    });
+    return { units: units, hint: "", len: w.length };
+  }
+
+  function randomWord() {
+    if (state.mode === "jp") {
+      var pool = JP.filter(function (w) { return w[1] >= state.min && w[1] <= state.max; });
+      if (!pool.length) pool = JP;
+      var item = pool[Math.floor(Math.random() * pool.length)];
+      return wordFromKana(item[0], item[2], item[1]);
+    }
+    var ep = EN.filter(function (w) { return w.length >= state.min && w.length <= state.max; });
+    if (!ep.length) ep = EN;
+    return wordFromEn(ep[Math.floor(Math.random() * ep.length)]);
+  }
+
+  function initStates() {
+    state.states = [{ idx: 0, rem: state.word.units[0].variants.slice() }];
+    state.kanaBuf = "";
+    state.errIdx = -1;
+    state.swallow = [];
+  }
+
+  function nextWord() {
+    state.word = randomWord();
+    initStates();
+    renderWord();
+  }
+
+  function minIdx() {
+    var m = 1e9;
+    state.states.forEach(function (s) { if (s.idx < m) m = s.idx; });
+    return m === 1e9 ? 0 : m;
+  }
+  function maxIdx() {
+    var m = -1;
+    state.states.forEach(function (s) { if (s.idx > m) m = s.idx; });
+    return m;
+  }
+
+  // ---------------- 描画 ----------------
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderWord() {
+    var w = state.word;
+    if (!w) return;
+    var lo = minIdx(), hi = maxIdx();
+    var html = "";
+
+    w.units.forEach(function (u, i) {
+      var cls = "unit";
+      if (i < lo) cls += " done";
+      else if (i <= hi) cls += " cur";
+      if (i === state.errIdx) cls += " err";
+
+      var romaji;
+      if (i >= lo && i <= hi) {
+        var opts = [];
+        state.states.forEach(function (st) {
+          if (st.idx !== i) return;
+          st.rem.forEach(function (r) { if (opts.indexOf(r) < 0) opts.push(r); });
+        });
+        if (!opts.length) opts = [u.canonical];
+        var sameAsFull = opts.slice().sort().join(",") === u.variants.slice().sort().join(",");
+        if (sameAsFull) {
+          // まだ何も打っていない → 代表形だけ表示
+          romaji = '<span class="opt">' + esc(u.canonical) + "</span>";
+        } else {
+          romaji = opts.map(function (r) {
+            return '<span class="opt"><i class="nxt">' + esc(r.charAt(0)) + '</i>' +
+                   '<span class="rest">' + esc(r.slice(1)) + "</span></span>";
+          }).join('<span class="sep">/</span>');
+        }
+      } else {
+        romaji = '<span class="opt">' + esc(u.canonical) + "</span>";
+      }
+
+      html += '<span class="' + cls + '"><span class="romaji">' + romaji + '</span>' +
+              '<span class="kana">' + esc(u.kana) + "</span></span>";
+    });
+
+    targetEl.innerHTML = html;
+
+    var n = w.units.length;
+    var size = n <= 6 ? 44 : n <= 9 ? 38 : n <= 12 ? 32 : n <= 16 ? 27 : 23;
+    targetEl.style.setProperty("--kana-size", size + "px");
+    targetEl.classList.toggle("en", state.mode === "en");
+
+    wordHead.innerHTML = (state.mode === "jp" && w.hint ? '<span class="hint-kanji">' + esc(w.hint) + "</span>" : "") +
+                         '<span class="badge">' + w.len + "文字</span>";
+    wordBar.style.width = (n ? (lo / n) * 100 : 0) + "%";
+  }
+
+  function renderStats() {
+    var mins = Math.max(state.elapsed, 1) / 60;
+    var kpm = state.elapsed > 0 ? Math.round(state.totalKeys / mins) : 0;
+    var acc = state.totalKeys > 0 ? Math.round((state.correctKeys / state.totalKeys) * 100) : 100;
+    $("stTotal").textContent = state.totalKeys;
+    $("stCorrect").textContent = state.correctKeys;
+    $("stKpm").textContent = kpm;
+    $("stAcc").textContent = acc + "%";
+  }
+
+  function renderTimer() {
+    var left = Math.max(0, state.duration - state.elapsed);
+    timeNum.textContent = Math.ceil(left);
+    barFill.style.width = (left / state.duration * 100) + "%";
+    barFill.classList.toggle("danger", left <= Math.min(10, state.duration * 0.2));
+  }
+
+  function renderLenNote() {
+    $("lenNote").textContent = state.min + "〜" + state.max + "文字のお題が出ます";
+  }
+
+  // ---------------- 入力処理 ----------------
+  function pushState(list, idx, rem) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].idx !== idx) continue;
+      rem.forEach(function (r) { if (list[i].rem.indexOf(r) < 0) list[i].rem.push(r); });
+      return;
+    }
+    list.push({ idx: idx, rem: rem.slice() });
+  }
+
+  function flashError(idx) {
+    state.errIdx = idx;
+    state.kanaBuf = "";
+    renderWord();
+    clearTimeout(state.errTimer);
+    state.errTimer = setTimeout(function () {
+      state.errIdx = -1;
+      renderWord();
+    }, 240);
+  }
+
+  function handleMiss(idx) {
+    state.totalKeys++;
+    flashError(idx);
+    renderStats();
+  }
+
+  function completeWord() {
+    state.wordsDone++;
+    state.word = randomWord();
+    initStates();
+    renderWord();
+    renderStats();
+  }
+
+  // 英字1文字（ローマ字入力）
+  function romajiKey(ch) {
+    var units = state.word.units;
+    var cur = minIdx();
+    var next = [], done = false, hit = false;
+
+    state.states.forEach(function (st) {
+      st.rem.forEach(function (r) {
+        if (r.charAt(0) !== ch) return;
+        hit = true;
+        if (r.length === 1) {
+          if (st.idx + 1 < units.length) pushState(next, st.idx + 1, units[st.idx + 1].variants);
+          else done = true;
+        } else {
+          pushState(next, st.idx, [r.slice(1)]);
+        }
+      });
+    });
+
+    if (!hit) {
+      // お題を終えた直後、別解の続き（例：みかん の "nn" の2文字目）だけは黙って無視
+      if (state.swallow.indexOf(ch) >= 0) { state.swallow = []; return; }
+      handleMiss(cur);
+      return;
+    }
+    state.totalKeys++;
+    state.correctKeys++;
+    if (done) {
+      // 未確定の別解（残り文字）を引き継ぎ用に控えておく
+      var sw = [];
+      next.forEach(function (st) {
+        st.rem.forEach(function (r) {
+          var c = r.charAt(0);
+          if (sw.indexOf(c) < 0) sw.push(c);
+        });
+      });
+      completeWord();
+      state.swallow = sw;
+      return;
+    }
+    state.swallow = [];
+    state.states = next;
+    state.errIdx = -1;
+    renderWord();
+    renderStats();
+  }
+
+  // かな入力（IMEオン／かな入力モード）
+  function kanaKey(ch) {
+    state.kanaBuf += ch;
+    var guard = 0;
+    while (state.kanaBuf.length && guard++ < 40) {
+      var idx = minIdx();
+      var u = state.word.units[idx];
+      if (!u) { state.kanaBuf = ""; return; }
+      if (state.kanaBuf.length < u.kana.length) { renderStats(); return; } // 拗音の2文字目待ち
+      if (state.kanaBuf.substr(0, u.kana.length) !== u.kana) {
+        handleMiss(idx);
+        return;
+      }
+      var used = u.kana.length;
+      state.kanaBuf = state.kanaBuf.slice(used);
+      state.totalKeys += used;
+      state.correctKeys += used;
+      state.errIdx = -1;
+      if (idx + 1 >= state.word.units.length) {
+        state.kanaBuf = "";
+        completeWord();
+        return;
+      }
+      state.states = [{ idx: idx + 1, rem: state.word.units[idx + 1].variants.slice() }];
+      renderWord();
+    }
+    renderStats();
+  }
+
+  function typeChar(raw) {
+    if (!state.running || !state.word) return;
+    var c = normalizeChar(raw);
+    if (/^[a-zA-Z]$/.test(c)) { romajiKey(c.toLowerCase()); return; }
+    if (c === "-" || c === "'" || c === "\u2019") { romajiKey(c === "\u2019" ? "'" : c); return; }
+    if (isKana(c)) { kanaKey(c); return; }
+  }
+
+  // ---------------- タイマー ----------------
+  function tick() {
+    state.elapsed = (Date.now() - state.startTime) / 1000;
+    renderTimer();
+    renderStats();
+    if (state.elapsed >= state.duration) endTest();
+  }
+
+  function setControlsDisabled(disabled) {
+    ["modeSeg", "timeSeg"].forEach(function (id) {
+      $(id).querySelectorAll("button").forEach(function (b) { b.disabled = disabled; });
+    });
+    $("minSel").disabled = disabled;
+    $("maxSel").disabled = disabled;
+    resetBtn.disabled = false;
+    startBtn.disabled = disabled;
+  }
+
+  // 測定画面（タイマー・お題・入力欄）が画面の上に来るようにスクロールし、入力欄にフォーカス
+  function scrollToTyping() {
+    var top = $("timerWrap").getBoundingClientRect().top + window.pageYOffset - 12;
+    window.scrollTo(0, Math.max(0, top));
+  }
+
+  function focusTyping() {
+    scrollToTyping();
+    typer.focus();
+    // スマホはキーボードが開いた後に表示位置が動くので、少し遅れて合わせ直す
+    setTimeout(function () { if (state.running) scrollToTyping(); }, 350);
+    setTimeout(function () { if (state.running) scrollToTyping(); }, 900);
+  }
+
+  function startTest() {
+    if (state.running) return;
+    state.running = true;
+    state.totalKeys = 0;
+    state.correctKeys = 0;
+    state.wordsDone = 0;
+    state.elapsed = 0;
+    state.startTime = Date.now();
+    resultEl.classList.remove("show");
+    typingArea.classList.add("running");
+    setControlsDisabled(true);
+    startBtn.textContent = "測定中…";
+    hintEl.textContent = "入力してください（クリックでフォーカス）";
+    nextWord();
+    renderStats();
+    renderTimer();
+    clearField();
+    composing = false;
+    document.body.classList.add("is-running");
+    focusTyping();
+    clearInterval(state.timerId);
+    state.timerId = setInterval(tick, 100);
+  }
+
+  function bestKey() {
+    return "typingBest|" + state.mode + "|" + state.duration + "|" + state.min + "-" + state.max;
+  }
+
+  function endTest() {
+    state.running = false;
+    clearInterval(state.timerId);
+    state.elapsed = state.duration;
+    renderTimer();
+    renderStats();
+    typingArea.classList.remove("running");
+    document.body.classList.remove("is-running");
+    setControlsDisabled(false);
+    startBtn.textContent = "▶ スタート";
+    hintEl.textContent = "おつかれさまでした！下に結果が出ています";
+
+    var total = state.totalKeys;
+    var correct = state.correctKeys;
+    var acc = total > 0 ? Math.round((correct / total) * 100) : 0;
+    var kpm = Math.round(total / (state.duration / 60));
+
+    $("resLabel").textContent = state.duration + "秒間の総打鍵数";
+    $("resTotal").textContent = total;
+    $("resCorrect").textContent = correct;
+    $("resKpm").textContent = kpm;
+    $("resAcc").textContent = acc + "%";
+    $("resWords").textContent = state.wordsDone;
+
+    var best = null;
+    try { best = JSON.parse(localStorage.getItem(bestKey()) || "null"); } catch (e) {}
+    var isRecord = false;
+    if (!best || total > best.total) {
+      isRecord = !!best && total > 0;
+      best = { total: total, kpm: kpm, acc: acc };
+      try { localStorage.setItem(bestKey(), JSON.stringify(best)); } catch (e) {}
+    }
+    $("newRecord").classList.toggle("show", isRecord);
+    $("bestLine").innerHTML =
+      "この設定のベスト：総打鍵 <strong>" + best.total + "</strong> ・ 打鍵/分 <strong>" + best.kpm +
+      "</strong> ・ 正確率 <strong>" + best.acc + "%</strong><br>" +
+      "設定：<strong>" + (state.mode === "jp" ? "日本語" : "English") + " / " + state.duration + "秒 / " +
+      state.min + "〜" + state.max + "文字</strong>";
+
+    resultEl.classList.add("show");
+    resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function resetTest() {
+    state.running = false;
+    clearInterval(state.timerId);
+    state.totalKeys = 0;
+    state.correctKeys = 0;
+    state.wordsDone = 0;
+    state.elapsed = 0;
+    resultEl.classList.remove("show");
+    typingArea.classList.remove("running");
+    setControlsDisabled(false);
+    startBtn.textContent = "▶ スタート";
+    hintEl.textContent = "「スタート」を押して、キーボードで入力してください";
+    clearField();
+    composing = false;
+    document.body.classList.remove("is-running");
+    nextWord();
+    renderStats();
+    renderTimer();
+  }
+
+  // ---------------- 入力イベント ----------------
+  // 方針：
+  //  ・変換中（IMEの未確定文字）は入力欄に一切触らない。触るとIMEが壊れ、
+  //    途中経過の「k」などが打鍵として数えられたり、文字が再送されたりするため。
+  //  ・確定した文字（変換確定・通常の入力）だけを1回ずつ判定し、そのあと入力欄を空にする。
+  //    → 入力欄に文字が残らないので、予測変換の候補も残らない。
+  var composing = false;
+
+  function clearField() {
+    typer.value = "";
+    try { typer.setSelectionRange(0, 0); } catch (err) {}
+  }
+
+  // 確定済みの文字を1文字ずつ判定し、入力欄を空にする（同じ文字を二度数えない）
+  function consumeCommitted() {
+    var v = typer.value;
+    clearField();
+    if (!v || !state.running) return;
+    for (var i = 0; i < v.length; i++) typeChar(v.charAt(i));
+  }
+
+  typer.addEventListener("compositionstart", function () {
+    composing = true;
+  });
+  typer.addEventListener("compositionend", function () {
+    composing = false;
+    consumeCommitted();
+  });
+  typer.addEventListener("input", function (e) {
+    if (e.isComposing === false) composing = false;      // 変換終了の保険
+    if (composing || e.isComposing === true) return;      // 変換中は触らない
+    consumeCommitted();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (!state.running) return;
+    if (e.key === " " || e.key === "Backspace") e.preventDefault();
+    // 文字の判定は input イベント側でだけ行う（keydown と二重に数えないため）
+    if (document.activeElement !== typer) typer.focus();
+  });
+
+  typingArea.addEventListener("click", function () { if (state.running) typer.focus(); });
+
+  // ---------------- 設定UI ----------------
+  $("modeSeg").addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn || state.running) return;
+    this.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.mode = btn.dataset.mode;
+    nextWord();
+  });
+
+  $("timeSeg").addEventListener("click", function (e) {
+    var btn = e.target.closest("button");
+    if (!btn || state.running) return;
+    this.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); });
+    btn.classList.add("active");
+    state.duration = parseInt(btn.dataset.sec, 10);
+    state.elapsed = 0;
+    renderTimer();
+  });
+
+  function fillSelect(sel, val) {
+    var html = "";
+    for (var n = 5; n <= 20; n++) html += '<option value="' + n + '"' + (n === val ? " selected" : "") + ">" + n + "</option>";
+    sel.innerHTML = html;
+  }
+  fillSelect($("minSel"), state.min);
+  fillSelect($("maxSel"), state.max);
+
+  $("minSel").addEventListener("change", function () {
+    state.min = parseInt(this.value, 10);
+    if (state.min > state.max) { state.max = state.min; $("maxSel").value = state.max; }
+    renderLenNote();
+    if (!state.running) nextWord();
+  });
+  $("maxSel").addEventListener("change", function () {
+    state.max = parseInt(this.value, 10);
+    if (state.max < state.min) { state.min = state.max; $("minSel").value = state.min; }
+    renderLenNote();
+    if (!state.running) nextWord();
+  });
+
+  startBtn.addEventListener("click", startTest);
+  resetBtn.addEventListener("click", resetTest);
+  $("againBtn").addEventListener("click", startTest);
+
+  // ---------------- テーマ ----------------
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    $("themeBtn").setAttribute("aria-checked", theme === "dark" ? "true" : "false");
+    $("knobIco").textContent = theme === "dark" ? "🌙" : "☀️";
+    try { localStorage.setItem("typingTheme", theme); } catch (e) {}
+  }
+  (function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem("typingTheme"); } catch (e) {}
+    if (!saved) saved = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    applyTheme(saved);
+  })();
+  $("themeBtn").addEventListener("click", function () {
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  // ---------------- 初期化 ----------------
+  renderLenNote();
+  nextWord();
+  renderStats();
+  renderTimer();
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
