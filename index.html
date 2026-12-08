@@ -145,6 +145,17 @@
   .word-progress{width:100%;max-width:420px;height:4px;background:var(--soft);border-radius:99px;margin-top:14px;overflow:hidden}
   .word-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .1s linear}
   .hint{font-size:12px;color:var(--faint);margin-top:12px;text-align:center;line-height:1.7}
+  .next-row{
+    display:none;align-items:center;justify-content:center;gap:8px;
+    margin-top:10px;max-width:100%;flex-wrap:wrap;min-height:22px
+  }
+  body.is-running .next-row{display:flex}
+  .next-label{
+    font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--accent);
+    background:var(--cur);border-radius:99px;padding:2px 9px;white-space:nowrap
+  }
+  .next-word{font-size:15px;font-weight:700;color:var(--muted);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80%}
+  .next-word .nb{font-size:10px;color:var(--faint);font-weight:800;margin-left:4px}
 
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
   @media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
@@ -236,6 +247,10 @@
     <div class="word-head" id="wordHead"></div>
     <div class="target" id="target"></div>
     <div class="word-progress"><i id="wordBar"></i></div>
+    <div class="next-row" id="nextRow">
+      <span class="next-label">つぎ</span>
+      <span class="next-word" id="nextWord"></span>
+    </div>
     <div class="hint" id="hint">「スタート」を押して、キーボードで入力してください</div>
     <input id="typer" type="text" autocomplete="off" autocapitalize="off" autocorrect="off"
              spellcheck="false" inputmode="latin" enterkeyhint="done" aria-label="タイピング入力">
@@ -306,7 +321,9 @@
     swallow: [],         // お題完了直後に「余分な1文字」を無視するための保留キー
     errIdx: -1,
     errTimer: null,
-    totalKeys: 0,
+    totalKeys: 0,       // ローマ字換算の打鍵数（かな入力は代表ローマ字の長さで数える）
+    physKeys: 0,        // 実際に押されたキーの数（keydown）
+    queue: [],          // 次に出るお題
     correctKeys: 0,
     wordsDone: 0,
     startTime: 0,
@@ -322,6 +339,13 @@
     if (code === 0x30FC) return "ー";                                                // 長音符
     if (code >= 0x30A1 && code <= 0x30F6) return String.fromCharCode(code - 0x60);   // カタカナ→ひらがな
     return c;
+  }
+  // 文字列まるごと正規化（全角ローマ字・全角かな・カタカナも受け付ける）
+  function normText(s) {
+    s = s || "";
+    var out = "";
+    for (var i = 0; i < s.length; i++) out += normalizeChar(s.charAt(i));
+    return out;
   }
   function isKana(c) {
     var code = c.charCodeAt(0);
@@ -398,10 +422,35 @@
     state.swallow = [];
   }
 
+  var QUEUE_SIZE = 3;
+
+  function fillQueue() {
+    while (state.queue.length < QUEUE_SIZE) state.queue.push(randomWord());
+  }
+
+  function resetQueue() {
+    state.queue = [];
+    fillQueue();
+  }
+
+  function renderNext() {
+    var el = $("nextWord");
+    if (!el) return;
+    var nw = state.queue[0];
+    if (!nw) { el.textContent = ""; return; }
+    var txt = nw.units.map(function (u) { return u.kana; }).join("");
+    var hint = (state.mode === "jp" && nw.hint) ? nw.hint + "　" : "";
+    el.innerHTML = esc(hint) + esc(txt) +
+      '<span class="nb">' + nw.len + (state.mode === "jp" ? "文字" : " letters") + "</span>";
+  }
+
   function nextWord() {
-    state.word = randomWord();
+    fillQueue();
+    state.word = state.queue.shift();
+    fillQueue();
     initStates();
     renderWord();
+    renderNext();
   }
 
   function minIdx() {
@@ -470,12 +519,25 @@
     wordBar.style.width = (n ? (lo / n) * 100 : 0) + "%";
   }
 
+  // 打鍵数：実際に押したキー数（keydown）と、ローマ字換算の多いほうを採用。
+  // かな入力（IME）でもローマ字入力と同じ基準で数えられる。
+  function totalKeystrokes() {
+    return Math.max(state.physKeys, state.totalKeys);
+  }
+  function correctKeystrokes() {
+    var total = totalKeystrokes();
+    if (state.totalKeys <= 0) return 0;
+    var acc = state.correctKeys / state.totalKeys;
+    return Math.min(total, Math.round(total * acc));
+  }
+
   function renderStats() {
     var mins = Math.max(state.elapsed, 1) / 60;
-    var kpm = state.elapsed > 0 ? Math.round(state.totalKeys / mins) : 0;
+    var total = totalKeystrokes();
+    var kpm = state.elapsed > 0 ? Math.round(total / mins) : 0;
     var acc = state.totalKeys > 0 ? Math.round((state.correctKeys / state.totalKeys) * 100) : 100;
-    $("stTotal").textContent = state.totalKeys;
-    $("stCorrect").textContent = state.correctKeys;
+    $("stTotal").textContent = total;
+    $("stCorrect").textContent = correctKeystrokes();
     $("stKpm").textContent = kpm;
     $("stAcc").textContent = acc + "%";
   }
@@ -520,9 +582,7 @@
 
   function completeWord() {
     state.wordsDone++;
-    state.word = randomWord();
-    initStates();
-    renderWord();
+    nextWord();          // キューから次のお題へ（ネクスト表示も更新）
     renderStats();
   }
 
@@ -587,9 +647,10 @@
         return;
       }
       var used = u.kana.length;
+      var keyCost = (u.canonical || "").length || 1;   // ローマ字換算の打鍵数（例: か=2, し=3, きゃ=3）
       state.kanaBuf = state.kanaBuf.slice(used);
-      state.totalKeys += used;
-      state.correctKeys += used;
+      state.totalKeys += keyCost;
+      state.correctKeys += keyCost;
       state.errIdx = -1;
       if (idx + 1 >= state.word.units.length) {
         state.kanaBuf = "";
@@ -646,6 +707,7 @@
     if (state.running) return;
     state.running = true;
     state.totalKeys = 0;
+    state.physKeys = 0;
     state.correctKeys = 0;
     state.wordsDone = 0;
     state.elapsed = 0;
@@ -682,9 +744,9 @@
     startBtn.textContent = "▶ スタート";
     hintEl.textContent = "おつかれさまでした！下に結果が出ています";
 
-    var total = state.totalKeys;
-    var correct = state.correctKeys;
-    var acc = total > 0 ? Math.round((correct / total) * 100) : 0;
+    var total = totalKeystrokes();
+    var correct = correctKeystrokes();
+    var acc = state.totalKeys > 0 ? Math.round((state.correctKeys / state.totalKeys) * 100) : 0;
     var kpm = Math.round(total / (state.duration / 60));
 
     $("resLabel").textContent = state.duration + "秒間の総打鍵数";
@@ -717,6 +779,7 @@
     state.running = false;
     clearInterval(state.timerId);
     state.totalKeys = 0;
+    state.physKeys = 0;
     state.correctKeys = 0;
     state.wordsDone = 0;
     state.elapsed = 0;
@@ -741,35 +804,90 @@
   //    → 入力欄に文字が残らないので、予測変換の候補も残らない。
   var composing = false;
 
+  var preedit = "";       // IMEの未確定文字列（変換前のかなを残しておく）
+  var compHandled = false; // この変換で既に確定文字を処理したか
+
   function clearField() {
     typer.value = "";
     try { typer.setSelectionRange(0, 0); } catch (err) {}
   }
 
-  // 確定済みの文字を1文字ずつ判定し、入力欄を空にする（同じ文字を二度数えない）
+  function kanaOnly(s) {
+    return normText(s).replace(/[^\u3041-\u309f\u30a1-\u30fa\u30fc]/g, "");
+  }
+
+  // 判定してよい文字だけを1文字ずつ渡す（漢字などは判定しない＝ミスにしない）
+  function typeText(s) {
+    if (!s) return;
+    s = normText(s);   // 全角ローマ字（ｋｏｕ など）も半角に直してから判定
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (!/[\u3041-\u309f\u30a1-\u30fa\u30fcA-Za-z0-9\-']/.test(ch)) continue;
+      typeChar(ch);
+    }
+  }
+
+  // 確定した文字を1文字ずつ判定し、入力欄を空にする（同じ文字を二度数えない）
+  function hasConverted(s) {
+    // 漢字など、判定に使えない文字が混じっている＝変換された
+    return /[^\u3041-\u309f\u30a1-\u30fa\u30fcA-Za-z0-9\-']/.test(normText(s));
+  }
+
   function consumeCommitted() {
     var v = typer.value;
+    if (!v) { clearField(); return false; }
+    if (hasConverted(v)) return false;   // 変換結果は compositionend 側で（打ったかなで）判定する
     clearField();
-    if (!v || !state.running) return;
-    for (var i = 0; i < v.length; i++) typeChar(v.charAt(i));
+    if (state.running) typeText(v);
+    return true;
   }
 
   typer.addEventListener("compositionstart", function () {
     composing = true;
+    preedit = "";
+    compHandled = false;
   });
-  typer.addEventListener("compositionend", function () {
+  typer.addEventListener("compositionupdate", function (e) {
+    if (e && e.data != null) preedit = e.data;
+  });
+  typer.addEventListener("compositionend", function (e) {
     composing = false;
-    consumeCommitted();
+    // compositionend の data は確定後の文字列（漢字）。未確定のかなは消さない
+    if (e && e.data && !preedit) preedit = e.data;
+    var committed = typer.value;
+    // 未変換（かな）で確定した場合と、変換（漢字）で確定した場合の両方に対応
+    var kanaCommitted = kanaOnly(committed);
+    var kanaPre = kanaOnly(preedit);
+    // 変換された（漢字が混じる）なら、打ったかなを使う
+    var src = hasConverted(committed)
+      ? (kanaPre || kanaCommitted)                 // 漢字に変換された → 打ったかなで判定
+      : (committed || kanaPre);                    // かな・ローマ字（全角ローマ字もOK）
+    clearField();
+    preedit = "";
+    var done = compHandled;
+    compHandled = false;
+    if (!state.running) return;
+    if (!done || !committed) typeText(src);   // 変換結果が漢字でも、打ったかなで判定する
   });
   typer.addEventListener("input", function (e) {
     if (e.isComposing === false) composing = false;      // 変換終了の保険
     if (composing || e.isComposing === true) return;      // 変換中は触らない
-    consumeCommitted();
+    if (consumeCommitted()) compHandled = true;
   });
+
+  var IGNORE_KEYS = { Shift: 1, Control: 1, Alt: 1, Meta: 1, CapsLock: 1, AltGraph: 1, OS: 1,
+                      Backspace: 1, Tab: 1, Enter: 1, Escape: 1, Insert: 1, Delete: 1,
+                      Home: 1, End: 1, PageUp: 1, PageDown: 1, ContextMenu: 1 };
 
   document.addEventListener("keydown", function (e) {
     if (!state.running) return;
     if (e.key === " " || e.key === "Backspace") e.preventDefault();
+    // 実際に押されたキーを数える（IME変換中のキーも1打鍵としてカウント）
+    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        !IGNORE_KEYS[e.key] && !/^(Arrow|F\d)/.test(e.key)) {
+      state.physKeys++;
+      renderStats();
+    }
     // 文字の判定は input イベント側でだけ行う（keydown と二重に数えないため）
     if (document.activeElement !== typer) typer.focus();
   });
@@ -783,6 +901,7 @@
     this.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); });
     btn.classList.add("active");
     state.mode = btn.dataset.mode;
+    resetQueue();
     nextWord();
   });
 
@@ -808,13 +927,13 @@
     state.min = parseInt(this.value, 10);
     if (state.min > state.max) { state.max = state.min; $("maxSel").value = state.max; }
     renderLenNote();
-    if (!state.running) nextWord();
+    if (!state.running) { resetQueue(); nextWord(); }
   });
   $("maxSel").addEventListener("change", function () {
     state.max = parseInt(this.value, 10);
     if (state.max < state.min) { state.min = state.max; $("minSel").value = state.min; }
     renderLenNote();
-    if (!state.running) nextWord();
+    if (!state.running) { resetQueue(); nextWord(); }
   });
 
   startBtn.addEventListener("click", startTest);
@@ -845,6 +964,6 @@
   renderTimer();
 })();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66b851b4a6bd524',t:'MTc5NjczMDI4NQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66b851b4a6bd524',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
